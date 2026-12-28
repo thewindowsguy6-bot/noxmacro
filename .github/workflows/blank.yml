@@ -14,7 +14,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Décompresser le fichier ZIP
-        run: unzip -q "NoxMacro_Android_source.zip" -d project
+        run: |
+          unzip -q "NoxMacro_Android_source.zip" -d project
+          find project -maxdepth 3
 
       - name: Installer Java 17
         uses: actions/setup-java@v4
@@ -22,16 +24,21 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Installer Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
       - name: Compiler l'APK
         run: |
-          GRADLEW=$(find project -name "gradlew" | head -n 1)
-          DIR=$(dirname "$GRADLEW")
+          BUILD_FILE=$(find project -name "settings.gradle*" -o -name "build.gradle*" | head -n 1)
+          DIR=$(dirname "$BUILD_FILE")
+          echo "Compilation dans le dossier : $DIR"
           cd "$DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Sauvegarder l'APK généré
         uses: actions/upload-artifact@v4
         with:
           name: NoxMacro-APK
-          path: "**/app-debug.apk"
+          path: "**/*.apk"
